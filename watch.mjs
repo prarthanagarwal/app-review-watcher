@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// App Review Watcher
-// Watches Apple's public "Meet with Apple" schedule for App Review appointments and
-// alerts when a new one is posted or when a full one opens up.
+// Pounce
+// Watches Apple's public "Meet with Apple" schedule for App Review appointments, and optionally
+// one domain name, and alerts when there is something to grab.
 //
 // It runs in two places that cooperate:
 //   • GitHub Actions ("cloud"): checks every 10 minutes, pushes phone alerts via ntfy.
@@ -10,12 +10,14 @@
 //
 // Flags:  --force        check Apple from this machine right now
 //         --test-notify  send a test alert on every channel and exit
+//         --off=LIST     switch watchers off here and on GitHub: appReview, domain, both, or none
 
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { checkDomain } from "./domain.mjs";
 
 const ARGS = new Set(process.argv.slice(2));
 const CLOUD = process.env.GITHUB_ACTIONS === "true";
@@ -34,6 +36,10 @@ const HEALTHCHECK_URL = process.env.HEALTHCHECK_URL || config.healthcheckUrl || 
 const REPO = process.env.GITHUB_REPOSITORY || config.repo || ""; // owner/name, where the cloud publishes its state
 const TIMEZONE = process.env.WATCH_TIMEZONE || config.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
 const MATCH = new RegExp(process.env.WATCH_MATCH || config.match || "app\\s*review", "i");
+
+// Watchers that are switched off, e.g. "appReview,domain". The menu bar toggles set this in both places.
+const OFF = new Set(String((CLOUD ? process.env.WATCH_OFF : config.off) || "").split(","));
+const DOMAIN = process.env.WATCH_DOMAIN || config.domain || ""; // optional: alert when this domain can be registered
 
 const BASE = "https://developer.apple.com";
 const LISTING = `${BASE}/events/view/upcoming-events/`;
@@ -103,7 +109,7 @@ async function push(title, message, { url, priority = 3, tags = ["calendar"] } =
 async function notify(title, message, opts = {}) {
   log("ALERT:", title, "—", message);
   banner(title, message);
-  await push(title, message, opts);
+  return push(title, message, opts);
 }
 
 async function heartbeat(ok) {
@@ -273,7 +279,7 @@ async function checkApple(state) {
     state.lastError = e.message.split("\n")[0].slice(0, 200);
     log(`CHECK FAILED (${state.errorCount} in a row): ${state.lastError}`);
     if (state.errorCount === ERRORS_BEFORE_ALERT) {
-      await notify("App Review watcher is failing", `${ERRORS_BEFORE_ALERT} checks in a row couldn't read Apple's page. It keeps retrying.`, { priority: 3, tags: ["warning"] });
+      await notify("Pounce can't read Apple's schedule", `${ERRORS_BEFORE_ALERT} checks in a row couldn't read Apple's page. It keeps retrying.`, { priority: 3, tags: ["warning"] });
     }
     saveState(state);
     await heartbeat(false);
@@ -313,7 +319,7 @@ async function checkApple(state) {
     await notify(a.title, a.message, { url: a.url, priority, tags: a.kind === "open" ? ["rotating_light"] : ["calendar"] });
     state.alerts.unshift(stored);
   }
-  if (state.errorCount >= ERRORS_BEFORE_ALERT) await notify("App Review watcher recovered", "Checks are working again.", { priority: 2, tags: ["white_check_mark"] });
+  if (state.errorCount >= ERRORS_BEFORE_ALERT) await notify("Pounce is reading Apple's schedule again", "Checks are working again.", { priority: 2, tags: ["white_check_mark"] });
 
   state.events = events;
   state.alerts = state.alerts.slice(0, 20);
@@ -348,7 +354,7 @@ async function syncFromCloud(state) {
   const remote = await fetchCloudState();
   const local = (state.local ||= {});
   const cloudSeen = remote?.lastAttempt || remote?.lastCheck;
-  if (!remote) { log("cloud: state not reachable"); return; }
+  if (!remote) { log("cloud: state not reachable"); return null; }
 
   // Banner for anything the cloud alerted about that this Mac hasn't shown yet.
   const known = (a) => state.alerts.some((b) => b.key === a.key && Math.abs(Date.parse(b.time) - Date.parse(a.time)) < 6 * 60 * MIN);
@@ -370,11 +376,37 @@ async function syncFromCloud(state) {
   const silentFor = cloudSeen ? Date.now() - Date.parse(cloudSeen) : Infinity;
   if (silentFor > CLOUD_DOWN_MS && !local.cloudDownWarned) {
     local.cloudDownWarned = true;
-    await notify("App Review cloud watcher has gone quiet", `No check from GitHub for ${Math.round(silentFor / MIN)} min. Your Mac is covering while it's awake.`, { priority: 3, tags: ["warning"] });
+    await notify("Pounce's cloud checks have gone quiet", `No check from GitHub for ${Math.round(silentFor / MIN)} min. Your Mac is covering while it's awake.`, { priority: 3, tags: ["warning"] });
   } else if (silentFor < CLOUD_FRESH_MS) {
     local.cloudDownWarned = false;
   }
   log(`cloud: last check ${remote.lastCheck ? Math.round((Date.now() - Date.parse(remote.lastCheck)) / MIN) + " min ago" : "never"}, ${fresh.length} new alert(s)`);
+  return remote;
+}
+
+async function checkDomainOnMac(state, cloud) {
+  const fromCloud = !ARGS.has("--force") && cloud?.status && !cloud.fails && Date.now() - Date.parse(cloud.checked) < CLOUD_FRESH_MS;
+  if (!fromCloud && !(await online())) return;
+  const alert = async (title, message, opts) => {
+    // The cloud already pushed its own result to the phone, so only show the banner for that.
+    if (fromCloud) banner(title, message);
+    else if (!(await notify(title, message, opts))) return false;
+    // The cloud's state file is public, so domain alerts are only ever listed here on the Mac.
+    const key = `domain:${title}:${message}`;
+    state.alerts = [{ key, kind: "domain", url: opts.url, time: new Date().toISOString(), title, message }, ...state.alerts.filter((a) => a.key !== key)].slice(0, 20);
+    return true;
+  };
+  state.domain = await checkDomain(DOMAIN, state.domain, alert, fromCloud ? async () => ({ status: cloud.status, changed: cloud.changed }) : undefined);
+}
+
+// Tells GitHub first: a watcher that's only off on the Mac would keep sending phone alerts.
+function setOff(list) {
+  if (!/^(none|(appReview|domain)(,(appReview|domain))*)$/.test(list)) throw new Error(`unknown watcher in --off=${list}`);
+  if (REPO) execFileSync(config.gh || "gh", ["variable", "set", "WATCH_OFF", "--repo", REPO, "--body", list], { timeout: 20_000, stdio: ["ignore", "ignore", "pipe"] });
+  const file = path.join(DATA_DIR, "config.json");
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify({ ...config, off: list }, null, 2));
+  fs.renameSync(`${file}.tmp`, file);
+  log(`switched off: ${list}`);
 }
 
 async function online() {
@@ -408,9 +440,12 @@ function trimLog() {
 // ── Main ────────────────────────────────────────────────────────────────────
 
 async function main() {
+  const off = process.argv.find((a) => a.startsWith("--off="));
+  if (off) return setOff(off.slice("--off=".length));
+
   if (ARGS.has("--test-notify")) {
-    const sent = await push("App Review watcher: test alert", "Phone alerts are working. You'll get one like this when an appointment opens.", { url: LISTING, priority: 4, tags: ["white_check_mark"] });
-    banner("App Review watcher: test alert", sent ? "Sent to your phone too." : "Phone alerts aren't set up yet.");
+    const sent = await push("Pounce test alert", "Phone alerts are working.", { url: LISTING, priority: 4, tags: ["white_check_mark"] });
+    banner("Pounce test alert", sent ? "Sent to your phone too." : "Phone alerts aren't set up yet.");
     log(sent ? "test alert sent" : NTFY_TOPIC ? "test alert could not be sent" : "no ntfy topic configured");
     process.exitCode = sent ? 0 : 2;
     return;
@@ -421,16 +456,25 @@ async function main() {
   try {
     const state = loadState();
     if (CLOUD) {
+      if (DOMAIN && !OFF.has("domain")) state.domain = await checkDomain(DOMAIN, state.domain, notify);
+      if (OFF.has("appReview")) {
+        // Keep the timestamp moving so the Cloudflare clock doesn't report a stopped watcher.
+        Object.assign(state, { lastCheck: new Date().toISOString(), lastError: null, errorCount: 0 });
+        saveState(state);
+        await heartbeat(true);
+        return;
+      }
       const ok = await checkApple(state);
       // One flaky run is normal; only fail the workflow (which emails the repo owner) when it's persistent.
       if (!ok && state.errorCount >= ERRORS_BEFORE_ALERT) process.exitCode = 1;
       return;
     }
-    await syncFromCloud(state);
+    const remote = await syncFromCloud(state);
+    if (DOMAIN && !OFF.has("domain")) await checkDomainOnMac(state, remote?.domain);
     const age = state.lastCheck ? Date.now() - Date.parse(state.lastCheck) : Infinity;
     // With a cloud watcher configured the Mac is only a fallback; without one it is the watcher.
     const maxAge = REPO ? CLOUD_FRESH_MS : 9 * MIN;
-    if (ARGS.has("--force") || age > maxAge) {
+    if (!OFF.has("appReview") && (ARGS.has("--force") || age > maxAge)) {
       log(ARGS.has("--force") ? "checking Apple from this Mac (requested)" : `no fresh result for ${Number.isFinite(age) ? Math.round(age / MIN) + " min" : "ever"}; checking Apple from this Mac`);
       if (!(await online())) { log("this Mac is offline; skipping"); saveState(state); return; }
       const ok = await checkApple(state);

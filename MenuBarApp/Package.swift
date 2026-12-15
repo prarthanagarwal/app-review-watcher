@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "AppReviewWatcher",
+    name: "Pounce",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "AppReviewWatcher", path: "Sources/AppReviewWatcher")
+        .executableTarget(name: "Pounce", path: "Sources/Pounce")
     ]
 )

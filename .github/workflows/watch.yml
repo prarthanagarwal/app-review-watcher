@@ -1,4 +1,4 @@
-name: Watch App Review appointments
+name: Pounce
 
 on:
   schedule:
@@ -44,11 +44,13 @@ jobs:
             echo "Couldn't reach the state branch"; exit 1
           fi
 
-      - name: Check Apple's schedule
+      - name: Check for something to grab
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
           WATCH_TIMEZONE: ${{ vars.WATCH_TIMEZONE || 'UTC' }}
+          WATCH_DOMAIN: ${{ secrets.WATCH_DOMAIN }}
+          WATCH_OFF: ${{ vars.WATCH_OFF }}
         run: node watch.mjs
 
       - name: Save results

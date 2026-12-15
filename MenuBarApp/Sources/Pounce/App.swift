@@ -9,11 +9,11 @@ struct Launcher {
             Snapshot.render(to: args[i + 1], dark: args.contains("--dark"))
             return
         }
-        WatcherApp.main()
+        PounceApp.main()
     }
 }
 
-struct WatcherApp: App {
+struct PounceApp: App {
     @StateObject private var store = Store()
 
     init() {
@@ -42,20 +42,20 @@ struct MenuBarLabel: View {
     @ObservedObject var store: Store
 
     var body: some View {
-        if !store.openEvents.isEmpty {
+        if !store.openEvents.isEmpty || store.domainAvailable {
             HStack(spacing: 4) {
-                Image(nsImage: Self.symbol("calendar.badge.checkmark", color: .systemGreen))
-                Text("Open")
+                Image(nsImage: Self.symbol("pawprint.fill", color: .systemGreen))
+                Text(store.domainAvailable ? "Available" : "Open")
             }
         } else if store.unseenCount > 0 {
             HStack(spacing: 3) {
-                Image(nsImage: Self.symbol("bell.badge.fill", color: .systemRed))
+                Image(nsImage: Self.symbol("pawprint.fill", color: .systemRed))
                 Text("\(store.unseenCount)")
             }
         } else if store.health != .ok {
             Image(nsImage: Self.symbol("exclamationmark.triangle.fill", color: .systemOrange))
         } else {
-            Image(systemName: "calendar.badge.clock")
+            Image(systemName: store.allOff ? "pawprint" : "pawprint.fill").accessibilityLabel("Pounce")
         }
     }
 
@@ -69,7 +69,7 @@ struct MenuBarLabel: View {
 }
 
 /// Renders the panel to a PNG without showing it, so the design can be checked from the command line:
-///   WATCH_DATA_DIR=some/folder AppReviewWatcher --snapshot out.png [--dark]
+///   WATCH_DATA_DIR=some/folder Pounce --snapshot out.png [--dark]
 enum Snapshot {
     @MainActor static func render(to path: String, dark: Bool) {
         let app = NSApplication.shared
@@ -78,6 +78,7 @@ enum Snapshot {
         app.appearance = appearance
 
         let panel = PanelView(store: Store(live: false))
+            .environment(\.controlActiveState, .key)
             .background(Color(nsColor: .windowBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))

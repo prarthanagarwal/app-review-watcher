@@ -5,6 +5,6 @@ for label in com.local.app-review-watcher.check com.local.app-review-watcher.men
   launchctl bootout "gui/$UID/$label" 2>/dev/null
   rm -f "$HOME/Library/LaunchAgents/$label.plist"
 done
-pkill -x AppReviewWatcher 2>/dev/null
-rm -rf "$HOME/Applications/App Review Watcher.app"
+pkill -x Pounce 2>/dev/null
+rm -rf "$HOME/Applications/Pounce.app"
 echo "Removed. Settings and logs are still in ~/Library/Application Support/AppReviewWatcher (delete that folder to remove them too)."

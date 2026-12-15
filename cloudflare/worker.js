@@ -1,7 +1,7 @@
 // Cloudflare Worker: a reliable clock for the GitHub watcher.
 //
 // GitHub's own cron is best-effort and often skips runs on small repos, so every 10 minutes this
-// Worker asks GitHub to start the "Watch App Review appointments" workflow (workflow_dispatch runs
+// Worker asks GitHub to start the Pounce workflow (workflow_dispatch runs
 // start within seconds). It also acts as a watchdog: if the watcher's saved results go stale, or
 // GitHub refuses to start the workflow, it pushes an alert to your phone through ntfy.
 //
@@ -62,7 +62,7 @@ async function tick(env, scheduledTime) {
     // At most once an hour (the tick in the first 10 minutes of the hour).
     if (new Date(scheduledTime).getUTCMinutes() < 10) {
       const why = result.status === 401 ? "its GitHub token was rejected (expired or revoked?)" : `GitHub answered HTTP ${result.status}`;
-      await push(env, "App Review watcher can't start", `The Cloudflare clock couldn't start the watcher: ${why}.`, actionsUrl);
+      await push(env, "Pounce can't start", `The Cloudflare clock couldn't start the watcher: ${why}.`, actionsUrl);
     }
   }
 
@@ -72,7 +72,7 @@ async function tick(env, scheduledTime) {
     const stale = Number(env.STALE_MINUTES || 45);
     console.log(`last successful check ${ageMin} min ago`);
     if (due(ageMin, stale, 360)) {
-      await push(env, "App Review watcher has stopped checking", `No successful check of Apple's schedule for ${ageMin} minutes.`, actionsUrl);
+      await push(env, "Pounce has stopped checking", `No successful check for ${ageMin} minutes.`, actionsUrl);
     }
   }
 }

@@ -28,6 +28,28 @@ struct AlertInfo: Codable, Identifiable, Equatable {
     var id: String { key + time }
 }
 
+struct DomainInfo: Codable, Equatable {
+    var status: String?
+    var changed: String?
+    var checked: String?
+    var fails: Int?
+    var isAvailable: Bool { status == "available" }
+
+    /// Registries keep an expired name for about 30 days in redemption, then 5 in pending delete.
+    var summary: String {
+        guard let status else { return "Waiting for the first check" }
+        let since = Time.parse(changed)
+        func drop(_ days: Double) -> String { since.map { " around " + Time.format($0.addingTimeInterval(days * 86400), "MMM d") } ?? " soon" }
+        if isAvailable { return "Available to register now" }
+        if status.contains("pending delete") { return "Drops\(drop(5))" }
+        if status.contains("redemption period") { return "Expired, may drop\(drop(35))" }
+        return "Registered by someone"
+    }
+}
+
+/// The raw values are the names `watch.mjs --off=` takes.
+enum Watcher: String, CaseIterable { case appReview, domain }
+
 struct WatcherState: Codable, Equatable {
     var source: String?
     var lastCheck: String?
@@ -36,6 +58,7 @@ struct WatcherState: Codable, Equatable {
     var errorCount: Int?
     var events: [String: EventInfo]?
     var alerts: [AlertInfo]?
+    var domain: DomainInfo?
 }
 
 struct AppConfig: Codable, Equatable {
@@ -43,6 +66,8 @@ struct AppConfig: Codable, Equatable {
     var ntfyTopic: String?
     var node: String?
     var watcher: String?
+    var domain: String?
+    var off: String?
 }
 
 private struct SeenFile: Codable { var seenUntil: String }
@@ -136,6 +161,8 @@ final class Store: ObservableObject {
     @Published private(set) var config = AppConfig()
     @Published private(set) var seenUntil = Date.distantPast
     @Published private(set) var isChecking = false
+    /// The new set of switched-off watchers, while GitHub is being told about it.
+    @Published private(set) var savingOff: Set<Watcher>?
     @Published private(set) var now = Date()
     @Published var toast: String?
 
@@ -166,39 +193,53 @@ final class Store: ObservableObject {
     var events: [EventInfo] {
         (state.events ?? [:]).values.sorted { ($0.startDate ?? "9", $0.id) < ($1.startDate ?? "9", $1.id) }
     }
-    var openEvents: [EventInfo] { events.filter(\.isOpen) }
-    var lastCheck: Date? { Time.parse(state.lastCheck) }
+    var openEvents: [EventInfo] { isOn(.appReview) ? events.filter(\.isOpen) : [] }
+    var domainAvailable: Bool { isOn(.domain) && state.domain?.isAvailable == true }
+
+    var off: Set<Watcher> { savingOff ?? Set((config.off ?? "").split(separator: ",").compactMap { Watcher(rawValue: String($0)) }) }
+    var hasDomain: Bool { !(config.domain ?? "").isEmpty }
+    func isOn(_ watcher: Watcher) -> Bool { !off.contains(watcher) && (watcher != .domain || hasDomain) }
+    var allOff: Bool { !Watcher.allCases.contains(where: isOn) }
+
+    /// The older of the running watchers' last good checks, so neither can fail unnoticed.
+    var lastCheck: Date? {
+        var checks: [Date?] = []
+        if isOn(.appReview) { checks.append(Time.parse(state.lastCheck)) }
+        if isOn(.domain) { checks.append(Time.parse(state.domain?.checked)) }
+        return checks.contains(nil) ? nil : checks.compactMap { $0 }.min()
+    }
 
     var recentAlerts: [AlertInfo] {
         let cutoff = now.addingTimeInterval(-7 * 86400)
-        return Array((state.alerts ?? []).filter { (Time.parse($0.time) ?? .distantPast) > cutoff }.prefix(4))
+        return Array((state.alerts ?? []).filter { (Time.parse($0.time) ?? .distantPast) > cutoff }.prefix(3))
     }
     func isUnseen(_ alert: AlertInfo) -> Bool { (Time.parse(alert.time) ?? .distantPast) > seenUntil }
     var unseenCount: Int { (state.alerts ?? []).filter(isUnseen).count }
 
     var health: Health {
+        if allOff { return .ok }
         guard let lastCheck else { return .waiting }
         return now.timeIntervalSince(lastCheck) > 45 * 60 ? .stale(lastCheck) : .ok
     }
 
     var summary: String {
-        if case .waiting = health { return "Waiting for the first check…" }
+        if state.lastCheck == nil { return "Waiting for the first check" }
         let all = events, open = openEvents
-        if !open.isEmpty { return open.count == 1 ? "1 appointment is open right now" : "\(open.count) appointments are open right now" }
-        if all.isEmpty { return "No appointments listed right now" }
-        if all.allSatisfy({ $0.status == "full" }) { return all.count == 1 ? "The one listed appointment is full" : "All \(all.count) listed appointments are full" }
-        return "Nothing open right now"
+        if !open.isEmpty { return open.count == 1 ? "1 appointment open" : "\(open.count) appointments open" }
+        if all.isEmpty { return "No appointments listed" }
+        if all.allSatisfy({ $0.status == "full" }) { return all.count == 1 ? "The only appointment is full" : "All \(all.count) appointments are full" }
+        return "Nothing open"
     }
 
     /// Plain-language reason for a stale check (the raw error stays in the log).
     var problem: String {
+        if isOn(.domain), (state.domain?.fails ?? 0) > 0 { return "The domain registry isn't answering." }
         guard let error = state.lastError, !error.isEmpty else { return "This Mac may be offline or was asleep." }
         if error.localizedCaseInsensitiveContains("timeout") { return "Apple's page is taking too long to load." }
         return "Apple's page couldn't be read."
     }
 
-    var sourceLabel: String { state.source == "cloud" ? "GitHub" : "this Mac" }
-    var sourceIcon: String { state.source == "cloud" ? "cloud.fill" : "desktopcomputer" }
+    var registerURL: URL? { config.domain.flatMap { URL(string: "https://porkbun.com/checkout/search?q=\($0)") } }
     var phoneAlertsOn: Bool { !(config.ntfyTopic ?? "").isEmpty }
 
     // MARK: Actions
@@ -215,6 +256,21 @@ final class Store: ObservableObject {
     func open(_ url: URL?) {
         guard let url else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    /// GitHub has to agree before a switch sticks, or the phone would keep buzzing for a watcher that looks off.
+    func set(_ watcher: Watcher, on: Bool) {
+        guard savingOff == nil else { return }
+        var list = off
+        if on { list.remove(watcher) } else { list.insert(watcher) }
+        savingOff = list
+        let names = Watcher.allCases.filter(list.contains).map(\.rawValue)
+        runWatcher(["--off=" + (names.isEmpty ? "none" : names.joined(separator: ","))]) { [weak self] status in
+            self?.reload()
+            self?.savingOff = nil
+            if status != 0 { self?.flash("Couldn't update GitHub, so nothing changed") }
+            else if on { self?.checkNow() }
+        }
     }
 
     func checkNow() {
@@ -236,7 +292,7 @@ final class Store: ObservableObject {
         guard let topic = config.ntfyTopic, !topic.isEmpty else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(topic, forType: .string)
-        flash("Topic copied — subscribe to it in the ntfy app")
+        flash("Topic copied. Subscribe to it in the ntfy app")
     }
 
     func flash(_ message: String) {
@@ -248,7 +304,7 @@ final class Store: ObservableObject {
 
     private func runWatcher(_ args: [String], done: @escaping (Int32) -> Void) {
         guard let script = config.watcher, FileManager.default.fileExists(atPath: script) else {
-            flash("Watcher script not found — run scripts/install-mac.sh again")
+            flash("Script not found. Run install-mac.sh again")
             done(-1)
             return
         }

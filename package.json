@@ -1,9 +1,9 @@
 {
-  "name": "app-review-watcher",
+  "name": "pounce",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Alerts you when Apple posts or reopens an App Review appointment",
+  "description": "Alerts you when an App Review appointment or a domain name is up for grabs",
   "scripts": {
     "check": "node watch.mjs --force",
     "test-alert": "node watch.mjs --test-notify"

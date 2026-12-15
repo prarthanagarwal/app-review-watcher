@@ -1,33 +1,36 @@
-# App Review Watcher
+# Pounce
 
-Alerts you the moment Apple posts a new **App Review appointment** on
-[Meet with Apple](https://developer.apple.com/events/view/upcoming-events/), or when a full one opens up again.
+Tells you the moment something that goes fast is up for grabs. It sends an alert to your phone and
+puts a paw in your Mac's menu bar. It watches two things, each with its own switch:
 
-These appointments fill within hours and Apple doesn't announce them, so this checks the public
-schedule every 10 minutes and tells you on your phone and in your Mac's menu bar.
+- **App Review appointments** on [Meet with Apple](https://developer.apple.com/events/view/upcoming-events/),
+  when Apple posts a new one or a full one opens up. They fill within hours and aren't announced.
+- **A `.games` domain name** (optional), when its registry status changes or it can be registered.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/panel-dark.png">
-  <img src="docs/panel-light.png" width="376" alt="The menu bar panel showing two full appointments and one open appointment">
+  <img src="docs/panel-light.png" width="336" alt="The Pounce panel: App Review with one open appointment, a watched domain, a switch for each, and recent alerts">
 </picture>
 
-It does not book anything for you. Requesting an appointment needs your Apple Account, so the alert
-links straight to the page and you request it yourself.
+It doesn't book or buy anything. The alert links straight to the page and you take it from there.
 
 ## How it works
 
 | Part | Where it runs | What it does |
 |---|---|---|
-| `watch.mjs` on a schedule | GitHub Actions, every 10 minutes | Opens Apple's public schedule in headless Chrome, reads each App Review appointment's status, and sends a phone alert when something changes. Runs whether or not your Mac is on. |
-| `watch.mjs` on your Mac | Every 5 minutes while the Mac is awake | Copies the cloud's latest results for the menu bar app and shows a banner for new alerts. If the cloud hasn't checked in 25 minutes, the Mac checks Apple itself. |
-| Menu bar app | Your Mac | Shows every listed appointment, its status and request deadline, and recent activity. |
+| `watch.mjs` on a schedule | GitHub Actions, every 10 minutes | Opens Apple's public schedule in headless Chrome, looks the domain up in its registry, and sends a phone alert when something changes. Runs whether or not your Mac is on. |
+| `watch.mjs` on your Mac | Every 5 minutes while the Mac is awake | Copies the cloud's latest results for the menu bar app and shows a banner for new alerts. If the cloud hasn't checked in 25 minutes, the Mac checks for itself. |
+| Menu bar app | Your Mac | Shows every listed appointment, the domain's status and recent alerts, with a switch for each watcher. |
 
 An appointment counts as **open** when its page shows a Request or Register button and no
 "Registration full" notice. Open results are confirmed with a second page load before an alert goes out.
 
-The menu bar icon stays a quiet calendar while nothing is available. It turns green and says **Open**
-when you can request an appointment, shows a red bell for unread alerts, and an orange warning if
+The menu bar icon stays a quiet paw while nothing is available. It turns green and says **Open** or
+**Available** when there's something to grab, red for unread alerts, and becomes an orange warning if
 checks have stopped getting through.
+
+A switch turns its watcher off everywhere. The app saves the choice in your repository's `WATCH_OFF`
+variable through the GitHub CLI, so the cloud stops sending phone alerts too.
 
 ## Set up your own copy
 
@@ -46,7 +49,7 @@ and the [GitHub CLI](https://cli.github.com).
    gh secret set NTFY_TOPIC --body "the-topic-from-step-2"
    gh variable set WATCH_TIMEZONE --body "Asia/Kolkata"
    ```
-5. Enable Actions on your fork and run the **Watch App Review appointments** workflow once from the Actions tab.
+5. Enable Actions on your fork and run the **Pounce** workflow once from the Actions tab.
 
 Use **Send Test Alert to Phone** in the menu bar app's ⋯ menu to confirm phone alerts arrive.
 
@@ -67,6 +70,15 @@ for 45 minutes.
    pbpaste | npx wrangler secret put GITHUB_TOKEN   # with the token copied to the clipboard
    ```
 3. Give it your ntfy topic the same way: `echo -n "your-topic" | npx wrangler secret put NTFY_TOPIC`
+
+### Optional: watch a domain
+
+Add `"domain": "example.games"` to `~/Library/Application Support/AppReviewWatcher/config.json`, and give
+the cloud the same name as a secret, so it stays out of your public logs:
+
+```sh
+gh secret set WATCH_DOMAIN --body "example.games"
+```
 
 ### Optional: get told if the watcher itself stops
 
