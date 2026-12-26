@@ -1,0 +1,224 @@
+{
+  "version": 2,
+  "initialized": true,
+  "source": "cloud",
+  "lastCheck": "2026-12-26T14:20:52.790Z",
+  "lastAttempt": "2026-12-15T22:21:00.006Z",
+  "lastError": null,
+  "errorCount": 0,
+  "seenEvents": {
+    "NLT5YC7N7L": "2026-11-14T01:17:15.349Z",
+    "72GUVG98SU": "2026-11-14T01:17:15.349Z",
+    "3MTMB2THXR": "2026-11-15T08:11:01.868Z",
+    "9GUU2A6QDL": "2026-11-15T08:11:01.868Z",
+    "88W4C58Y32": "2026-11-22T08:10:58.290Z",
+    "452N5HG83M": "2026-11-22T08:10:58.290Z",
+    "Q4P4R67VR9": "2026-11-29T08:00:47.532Z",
+    "753H369C4L": "2026-11-29T08:00:47.532Z"
+  },
+  "events": {
+    "753H369C4L": {
+      "id": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "title": "App Review appointment",
+      "dates": "December 17-18, 2026",
+      "startDate": "2026-12-17",
+      "endDate": "2026-12-18",
+      "deadline": "2026-12-16T08:00:00.000Z",
+      "deadlineText": "December 16 8:00 AM",
+      "status": "open",
+      "format": "Online",
+      "firstSeen": "2026-11-29T08:00:47.532Z",
+      "statusSince": "2026-12-15T22:21:00.006Z"
+    }
+  },
+  "alerts": [
+    {
+      "key": "status:753H369C4L:open",
+      "kind": "open",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-15T22:21:00.006Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 17–18 just opened up · request by Dec 16, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:753H369C4L:full",
+      "kind": "status",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-15T08:50:48.704Z",
+      "title": "App Review Dec 17–18 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:753H369C4L:open",
+      "kind": "open",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-15T08:30:50.117Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 17–18 just opened up · request by Dec 16, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:753H369C4L:full",
+      "kind": "status",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-15T01:50:50.247Z",
+      "title": "App Review Dec 17–18 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:753H369C4L:open",
+      "kind": "open",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-15T01:10:48.688Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 17–18 just opened up · request by Dec 16, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:753H369C4L:full",
+      "kind": "status",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-14T23:30:58.601Z",
+      "title": "App Review Dec 17–18 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:753H369C4L:open",
+      "kind": "open",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-14T23:20:49.958Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 17–18 just opened up · request by Dec 16, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:753H369C4L:full",
+      "kind": "status",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-14T23:00:47.955Z",
+      "title": "App Review Dec 17–18 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:753H369C4L:open",
+      "kind": "open",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-14T21:41:02.866Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 17–18 just opened up · request by Dec 16, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:753H369C4L:full",
+      "kind": "status",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-14T21:21:00.567Z",
+      "title": "App Review Dec 17–18 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:753H369C4L:open",
+      "kind": "open",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-14T21:00:50.319Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 17–18 just opened up · request by Dec 16, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:Q4P4R67VR9:full",
+      "kind": "status",
+      "eventId": "Q4P4R67VR9",
+      "url": "https://developer.apple.com/events/view/Q4P4R67VR9/dashboard",
+      "time": "2026-12-13T08:20:51.452Z",
+      "title": "App Review Dec 15–16 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:Q4P4R67VR9:open",
+      "kind": "open",
+      "eventId": "Q4P4R67VR9",
+      "url": "https://developer.apple.com/events/view/Q4P4R67VR9/dashboard",
+      "time": "2026-12-13T08:10:49.324Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 15–16 just opened up · request by Dec 14, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:753H369C4L:full",
+      "kind": "status",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-11T23:50:49.275Z",
+      "title": "App Review Dec 17–18 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:753H369C4L:open",
+      "kind": "open",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-11T23:20:54.597Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 17–18 just opened up · request by Dec 16, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:Q4P4R67VR9:full",
+      "kind": "status",
+      "eventId": "Q4P4R67VR9",
+      "url": "https://developer.apple.com/events/view/Q4P4R67VR9/dashboard",
+      "time": "2026-12-11T23:20:54.597Z",
+      "title": "App Review Dec 15–16 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:Q4P4R67VR9:open",
+      "kind": "open",
+      "eventId": "Q4P4R67VR9",
+      "url": "https://developer.apple.com/events/view/Q4P4R67VR9/dashboard",
+      "time": "2026-12-11T23:10:48.536Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 15–16 just opened up · request by Dec 14, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:753H369C4L:full",
+      "kind": "status",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-11T23:00:51.401Z",
+      "title": "App Review Dec 17–18 is now full",
+      "message": "Was OPEN."
+    },
+    {
+      "key": "status:753H369C4L:open",
+      "kind": "open",
+      "eventId": "753H369C4L",
+      "url": "https://developer.apple.com/events/view/753H369C4L/dashboard",
+      "time": "2026-12-11T22:40:49.017Z",
+      "title": "App Review slots are OPEN",
+      "message": "Dec 17–18 just opened up · request by Dec 16, 1:30 PM GMT+5:30"
+    },
+    {
+      "key": "status:Q4P4R67VR9:full",
+      "kind": "status",
+      "eventId": "Q4P4R67VR9",
+      "url": "https://developer.apple.com/events/view/Q4P4R67VR9/dashboard",
+      "time": "2026-12-11T19:40:59.413Z",
+      "title": "App Review Dec 15–16 is now full",
+      "message": "Was OPEN."
+    }
+  ],
+  "domain": {
+    "status": "pending delete",
+    "changed": "2026-12-26T05:37:23.026Z",
+    "ticks": 53,
+    "fails": 0,
+    "checked": "2026-12-26T14:20:52.789Z"
+  }
+}
