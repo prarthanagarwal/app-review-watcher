@@ -33,16 +33,22 @@ struct DomainInfo: Codable, Equatable {
     var changed: String?
     var checked: String?
     var fails: Int?
-    var isAvailable: Bool { status == "available" }
+    /// "available" only means deleted: the registry then holds the name until day 14 (see domain.mjs).
+    private static let holdDays = 13.0
+    var isAvailable: Bool {
+        guard status == "available", let deleted = Time.parse(changed) else { return false }
+        return Date().timeIntervalSince(deleted) >= Self.holdDays * 86400
+    }
 
-    /// Registries keep an expired name for about 30 days in redemption, then 5 in pending delete.
+    /// Before that, an expired name spends about 30 days in redemption, then 5 in pending delete.
     var summary: String {
         guard let status else { return "Waiting for the first check" }
         let since = Time.parse(changed)
-        func drop(_ days: Double) -> String { since.map { " around " + Time.format($0.addingTimeInterval(days * 86400), "MMM d") } ?? " soon" }
-        if isAvailable { return "Available to register now" }
-        if status.contains("pending delete") { return "Drops\(drop(5))" }
-        if status.contains("redemption period") { return "Expired, may drop\(drop(35))" }
+        func opens(_ days: Double) -> String { since.map { "opens around " + Time.format($0.addingTimeInterval((days + Self.holdDays) * 86400), "MMM d") } ?? "not open yet" }
+        if isAvailable { return "Should be open to register now" }
+        if status == "available" { return "Deleted, \(opens(0))" }
+        if status.contains("pending delete") { return "Expired, \(opens(5))" }
+        if status.contains("redemption period") { return "Expired, \(opens(35))" }
         return "Registered by someone"
     }
 }
